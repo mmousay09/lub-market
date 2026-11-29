@@ -43,7 +43,7 @@ VIEWS.products=()=>{
   const placed=P.filter(has).length,val=isAdmin()?P.reduce((a,p)=>a+p.qty*(+p.cost||0),0):0;
   $("view").innerHTML='<div class="tools">'+searchBox("اسم المنتج، الرف (A1)، التصنيف أو الباركود…")+
     '<div class="chips">'+[["all","الكل"],["placed","محدد مكانه"],["unplaced","بدون مكان"],["low","قرّب يكمل"],["out","خالص"]].concat(isSeller()?[]:[["neg","بالسالب"],["off","موقوف"]]).map(([k,t])=>'<button class="chip" type="button" data-act="filt" data-f="'+k+'" aria-pressed="'+(FILT===k)+'">'+t+'</button>').join("")+'</div>'+
-    '<div class="btns">'+catSelect()+(isAdmin()?'<button class="btn primary" type="button" data-act="newProduct">+ منتج جديد</button><button class="btn" type="button" data-act="labels">🏷️ ملصقات السعر</button>':'')+'<button class="btn" type="button" data-act="printAisles">🖨️ قائمة الممرات A4</button>'+(isAdmin()?'<button class="btn" type="button" data-act="xlsProducts">⬇️ Excel</button>':'')+'</div>'+
+    '<div class="btns">'+catSelect()+(isAdmin()?'<button class="btn primary" type="button" data-act="newProduct">+ منتج جديد</button><button class="btn" type="button" data-act="labels">🏷️ ملصقات السعر</button>':'')+'<button class="btn" type="button" data-act="printAisles">🖨️ قائمة الممرات A4</button>'+(isAdmin()?'<button class="btn" type="button" data-act="xlsProducts">⬇️ Excel</button><button class="btn" type="button" data-act="impOpen" data-mode="stock">⬆️ استيراد من Excel</button>':'')+'</div>'+
     '<div class="sub"><span>محدد مكانه <b>'+placed+'/'+P.length+'</b></span>'+(!isSeller()&&P.some(p=>p.qty<0)?'<button class="tag w" style="border:0;cursor:pointer" data-act="filt" data-f="neg">⚠️ '+P.filter(p=>p.qty<0).length+' منتج كميته بالسالب (بيع بدون نت): صلّحه بالجرد أو الشراء</button>':'')+(isAdmin()?'<span>قيمة المخزون بالتكلفة <b dir="ltr">'+fm(val)+'</b> '+cur()+'</span>':'')+'</div></div>'+
     '<div class="grid" id="pgrid"></div><div class="empty" id="pempty" hidden>ما لقيناش منتج. جرب كلمة أقصر.</div>';
   renderProductGrid();
@@ -600,7 +600,7 @@ VIEWS.buy=async()=>{
   if(!BL.length)BL=[bline()];
   const sups=PARTIES.filter(x=>x.kind==="s"&&x.active);
   const inp=(i,k,ph,ex)=>'<input class="f" data-b="'+k+'" data-i="'+i+'" value="'+esc(BL[i][k])+'" placeholder="'+ph+'" autocomplete="off" '+(ex||"")+'>';
-  $("view").innerHTML=(BUYH.po?'<div class="msg ok" style="margin-bottom:10px">استلام أمر الشراء #'+BUYH.pono+': راجع الكميات والأسعار اللي وصلت فعلاً واحفظ. <button class="link" data-act="poUnlink">إلغاء الربط</button></div>':'')+'<div class="panel"><div class="ph2"><h2>فاتورة شراء جديدة</h2><span class="hint">الكميات تنزاد للمخزون أول ما تحفظ</span></div><form class="pb" data-form="purchase">'+
+  $("view").innerHTML=(BUYH.po?'<div class="msg ok" style="margin-bottom:10px">استلام أمر الشراء #'+BUYH.pono+': راجع الكميات والأسعار اللي وصلت فعلاً واحفظ. <button class="link" data-act="poUnlink">إلغاء الربط</button></div>':'')+'<div class="panel"><div class="ph2"><h2>فاتورة شراء جديدة</h2><span class="hint">الكميات تنزاد للمخزون أول ما تحفظ</span><button class="btn sm" type="button" data-act="impOpen" data-mode="buy">⬆️ فاتورة من Excel</button></div><form class="pb" data-form="purchase">'+
     '<div class="grid2"><label>المورد<select class="f" data-bh="sup"><option value="">شراء نقدي بدون مورد</option>'+sups.map(x=>'<option value="'+x.id+'"'+(BUYH.sup==x.id?" selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></label>'+
     '<label>رقم فاتورة المورد (اختياري)<input class="f" data-bh="ref" dir="ltr" value="'+esc(BUYH.ref)+'" autocomplete="off"></label></div>'+
     '<div style="display:grid;gap:10px">'+BL.map((l,i)=>'<div class="line" data-bl="'+i+'"><div class="top"><b>المنتج '+(i+1)+'</b>'+(BL.length>1?'<button class="link" type="button" data-act="bDel" data-i="'+i+'">حذف السطر</button>':'')+'</div>'+
@@ -1253,14 +1253,14 @@ function xlsx(sheets){
   const names=new Set();sheets.forEach(s=>{let n=(s.name||"Sheet").replace(/[\[\]:*?\/\\]/g," ").slice(0,28).trim()||"Sheet",k=n,i=2;while(names.has(k))k=n+" "+(i++);names.add(k);s.name=k});
   const sh=s=>{const w=[];s.rows.forEach(r=>r.forEach((v,i)=>{w[i]=Math.min(60,Math.max(w[i]||8,String(v==null?"":v).length+2))}));
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
-      (w.length?'<cols>'+w.map((x,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+x+'" customWidth="1"/>').join("")+'</cols>':'')+'<sheetData>'+
-      s.rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{const ref=colName(ci)+(ri+1),st=ri===0?' s="1"':'';if(v==null||v==="")return '';
+      (w.length?'<cols>'+w.map((x,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+x+'" customWidth="1"'+((s.textCols||[]).includes(i)?' style="2"':'')+'/>').join("")+'</cols>':'')+'<sheetData>'+
+      s.rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{const ref=colName(ci)+(ri+1),st=ri===0?' s="1"':(s.textCols||[]).includes(ci)?' s="2"':'';if(v==null||v==="")return '';
         return typeof v==="number"&&isFinite(v)?'<c r="'+ref+'"'+st+'><v>'+v+'</v></c>':'<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>'}).join("")+'</row>').join("")+'</sheetData></worksheet>'};
   const files=[["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")+'</Types>'],
     ["_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ["xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>'<sheet name="'+xesc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>'],
     ["xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ["xl/styles.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF4"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']];
+    ["xl/styles.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF4"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']];
   sheets.forEach((s,i)=>files.push(["xl/worksheets/sheet"+(i+1)+".xml",sh(s)]));
   return zip(files)}
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
@@ -1272,11 +1272,205 @@ ACT.xlsRep=()=>{const S=tablesToSheets($("rep"),"جدول");const tab=(RTABS.fin
   const k=[...document.querySelectorAll("#rep .kpi")].map(x=>[x.querySelector("span").textContent,x.querySelector("b").textContent.trim(),x.querySelector("small").textContent]);
   if(k.length)S.unshift({name:"ملخص",rows:[["البند","القيمة","تفاصيل"]].concat(k.map(([a,b,c])=>[a,typeof b==="number"?b:(+String(b).replace(/[^\d.\-]/g,"")||b),c]))});
   if(!S.length)return toast("ما فيش جداول في هالتقرير",1);download(xlsx(S),"lub-market_report_"+RTAB+"_"+fileDate()+".xlsx");toast("تنزل ملف Excel ✓")};
-ACT.xlsProducts=()=>{const L=matchProducts(P,true).list;
-  download(xlsx([{name:"المنتجات",rows:[["#","المنتج","التصنيف","الباركود","الكمية","التكلفة","سعر البيع","سعر الجملة","قيمة المخزون","حبات الكرتونة","سعر الكرتونة","باركود الكرتونة","المكان","حد التنبيه","الحالة"]].concat(
-    L.map(p=>[p.id,p.name,p.category||"",p.barcode||"",+p.qty,+p.cost||0,+p.price||0,+p.price_ws||0,r3(p.qty*(+p.cost||0)),p.pack_qty||"",+p.pack_price||"",p.pack_barcode||"",locCode(p)||"",minOf(p),p.active?"نشط":"موقوف"]))}]),"lub-market_products_"+fileDate()+".xlsx")};
 ACT.xlsStmt=()=>{const pt=CURPT;download(xlsx([{name:"كشف الحساب",rows:[["التاريخ","البيان",pt.kind==="c"?"عليه":"له",pt.kind==="c"?"دفع":"دفعنا","الرصيد"]].concat(STMT.map(x=>[dShow(x.at),x.text,x.up||"",x.down||"",r3(x.run)]))},
   {name:"الفواتير",rows:[["الفاتورة","التاريخ","الاستحقاق","المبلغ","المسدد","الباقي"]].concat(PDOCS.docs.map(d=>[d.kind==="open"?"افتتاحي":"#"+d.no,dShow(d.at),d.due?dShow(d.due):"",d.amt,r3(d.paid),d.rem]))}]),"lub-market_statement_"+(pt.kind==="c"?"customer":"supplier")+pt.id+"_"+fileDate()+".xlsx")};
+
+/* ================================================================
+   استيراد المنتجات من Excel (القالب، القراءة، المعاينة)
+   ================================================================ */
+// [المفتاح، عنوان الخانة في القالب، مثال 1، مثال 2، شرح، نص؟، أسماء ثانية مقبولة]
+const IMPC=[
+  ["name","اسم المنتج *","زيت زيتون 1 لتر","شاحن سامسونج 25 واط","لازم. لو الاسم موجود في المنظومة المنتج يتحدث بدل ما يتكرر.",0,["الاسم","المنتج","الصنف","name","product"]],
+  ["barcode","الباركود","6291234567890","8806090000000","اختياري. لو موجود نلقوا بيه المنتج قبل الاسم. خليه نص باش ما تطيرش الأصفار.",1,["باركود","barcode","الكود"]],
+  ["category","الفئة","زيوت","شواحن","اختياري. مثلاً: مواد غذائية، منظفات، إكسسوارات.",0,["التصنيف","القسم","category"]],
+  ["cost","سعر التكلفة","12","18.5","بكم تشريه الحبة. لازم في فاتورة الشراء.",0,["التكلفة","سعر الشراء","cost"]],
+  ["price","سعر البيع","18","30","سعر البيع قطاعي للحبة.",0,["السعر","سعر القطاعي","price"]],
+  ["price_ws","سعر الجملة","16","","اختياري.",0,["الجملة","price_ws"]],
+  ["qty","الكمية","40","10","عدد الحبات. فاضية = ما تلمسش الكمية.",0,["العدد","الرصيد","qty","quantity"]],
+  ["min_qty","حد التنبيه","5","3","لما الكمية توصل لهالرقم يطلع تنبيه إنه قرّب يكمل.",0,["الحد الأدنى","حد الطلب","min"]],
+  ["rack","الرف","A1","B2","حرف إنجليزي وبعده رقم: A1, B2…",1,["رف","rack"]],
+  ["drawer","الدرج","1","3","رقم الدرج داخل الرف.",1,["درج","drawer"]],
+  ["box","البوكس","2","","رقم البوكس داخل الدرج.",1,["الصندوق","بوكس","box"]],
+  ["pack_qty","حبات الكرتونة","12","","لو يتباع بالكرتونة: كم حبة فيها.",0,["عدد الحبات في الكرتونة","الكرتونة","pack"]],
+  ["pack_price","سعر الكرتونة","200","","",0,["pack_price"]],
+  ["pack_barcode","باركود الكرتونة","","","",1,["pack_barcode"]],
+  ["note","ملاحظة","","","",0,["ملاحظات","note"]],
+  ["id","رقم المنتج (للتعديل بس)","","","خليها فاضية للمنتجات الجديدة. تتعبى وحدها لما تصدّر المنتجات من المنظومة.",0,["رقم المنتج","#","id"]]
+];
+const impN=s=>norm(String(s||"").replace(/[*()]/g," ").replace(/للتعديل بس/g,"")).replace(/\s+/g,"");
+const IMPH=(()=>{const m={};IMPC.forEach(c=>[c[1]].concat(c[6]).forEach(a=>{m[impN(a)]=c[0]}));return m})();
+const IMPTXT=IMPC.map((c,i)=>c[5]?i:-1).filter(i=>i>=0);
+ACT.impTpl=()=>{download(xlsx([{name:"المنتجات",textCols:IMPTXT,rows:[IMPC.map(c=>c[1]),IMPC.map(c=>c[2]),IMPC.map(c=>c[3])]},
+  {name:"تعليمات",rows:[["الخانة","الشرح"]].concat(IMPC.map(c=>[c[1],c[4]]),[["",""],["طرق الاستيراد",""],
+    ["منتجات وكميات المخزن","الكمية في المنظومة تولي نفس اللي في الملف (رصيد أول المدة). التكلفة تتسجل معاها."],
+    ["فاتورة شراء من مورد","الكميات تنزاد على اللي موجود، وتتسجل فاتورة على المورد بسعر التكلفة."],
+    ["تحديث البيانات بس","الأسماء والأسعار والأماكن تتحدث، والكميات ما تتلمسش."],["",""],
+    ["ملاحظات","امسح سطور المثال قبل ما تعبي. الخانة الفاضية ما تمسحش اللي في المنظومة. لو فيه سطر غلط ما يتسجل شي وتطلعلك الأخطاء برقم السطر."]])}]),"lub-market_import_template.xlsx");toast("تنزل القالب ✓")};
+// تصدير المنتجات بنفس شكل القالب: تعدل فيه وترجع تستورده
+ACT.xlsProducts=()=>{const L=matchProducts(P,true).list,v=(k,p)=>({name:p.name,barcode:p.barcode||"",category:p.category||"",cost:+p.cost||0,price:+p.price||0,price_ws:+p.price_ws||"",qty:+p.qty,min_qty:p.min_qty==null?"":+p.min_qty,
+    rack:p.rack||"",drawer:p.drawer||"",box:p.box||"",pack_qty:p.pack_qty||"",pack_price:+p.pack_price||"",pack_barcode:p.pack_barcode||"",note:p.note||"",id:p.id})[k];
+  download(xlsx([{name:"المنتجات",textCols:IMPTXT,rows:[IMPC.map(c=>c[1]).concat(["قيمة المخزون","الحالة"])].concat(L.map(p=>IMPC.map(c=>v(c[0],p)).concat([r3(p.qty*(+p.cost||0)),p.active?"نشط":"موقوف"])))}]),"lub-market_products_"+fileDate()+".xlsx")};
+
+/* قراءة xlsx بدون مكتبات: zip + DecompressionStream */
+async function unzipX(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),dec=new TextDecoder();let e=u8.length-22;
+  while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error("الملف مش Excel (.xlsx). احفظه من Excel بصيغة xlsx أو CSV");
+  const n=dv.getUint16(e+10,true),F={};let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){const nl=dv.getUint16(p+28,true),name=dec.decode(u8.subarray(p+46,p+46+nl));F[name]={m:dv.getUint16(p+10,true),cs:dv.getUint32(p+20,true),lo:dv.getUint32(p+42,true)};p+=46+nl+dv.getUint16(p+30,true)+dv.getUint16(p+32,true)}
+  return async name=>{const f=F[name];if(!f)return null;const st=f.lo+30+dv.getUint16(f.lo+26,true)+dv.getUint16(f.lo+28,true),d=u8.slice(st,st+f.cs);
+    if(f.m===0)return dec.decode(d);if(f.m!==8)throw new Error("الملف مضغوط بطريقة مش مدعومة");
+    if(typeof DecompressionStream==="undefined")throw new Error("المتصفح قديم: حدّثه أو احفظ الملف CSV");
+    return await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}}
+const colIdx=s=>{let n=0;for(const ch of s.toUpperCase())n=n*26+ch.charCodeAt(0)-64;return n-1};
+const numStr=n=>Number.isInteger(n)?n.toLocaleString("fullwide",{useGrouping:false}):String(+n.toFixed(6));
+async function readXlsx(file){const get=await unzipX(await file.arrayBuffer()),X=s=>new DOMParser().parseFromString(s,"application/xml");
+  let path="xl/worksheets/sheet1.xml";
+  try{const s=X(await get("xl/workbook.xml")).getElementsByTagName("sheet")[0],rid=s.getAttribute("r:id")||s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+    for(const r of X(await get("xl/_rels/workbook.xml.rels")).getElementsByTagName("Relationship"))if(r.getAttribute("Id")===rid){const t=r.getAttribute("Target");path=t.startsWith("/")?t.slice(1):"xl/"+t.replace(/^\.\//,"")}}catch(e){}
+  const sst=await get("xl/sharedStrings.xml"),ss=sst?[...X(sst).getElementsByTagName("si")].map(si=>[...si.getElementsByTagName("t")].filter(t=>t.parentNode.nodeName!=="rPh").map(t=>t.textContent).join("")):[];
+  const sx=await get(path);if(!sx)throw new Error("ما لقيناش ورقة المنتجات في الملف");const rows=[];
+  for(const r of X(sx).getElementsByTagName("row")){const c=[];
+    for(const x of r.getElementsByTagName("c")){const ref=(x.getAttribute("r")||"").replace(/\d+/g,""),t=x.getAttribute("t"),v=x.getElementsByTagName("v")[0];let val="";
+      if(t==="s")val=v?ss[+v.textContent]||"":"";else if(t==="inlineStr")val=[...x.getElementsByTagName("t")].map(y=>y.textContent).join("");
+      else if(v){val=v.textContent;if((!t||t==="n")&&val!==""&&isFinite(+val))val=numStr(+val)}
+      c[ref?colIdx(ref):c.length]=String(val).trim()}
+    rows.push({r:+r.getAttribute("r")||rows.length+1,c})}
+  return rows}
+function readCsv(txt){txt=txt.replace(/^﻿/,"");const first=txt.split(/\r?\n/)[0]||"",d=[["\t",(first.match(/\t/g)||[]).length],[";",(first.match(/;/g)||[]).length],[",",(first.match(/,/g)||[]).length]].sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];if(q){if(ch==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===d){row.push(f.trim());f=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&txt[i+1]==="\n")i++;row.push(f.trim());rows.push({r:rows.length+1,c:row});row=[];f=""}else f+=ch}
+  if(f||row.length){row.push(f.trim());rows.push({r:rows.length+1,c:row})}return rows}
+// يلقى سطر العناوين ويحوّل السطور لمنتجات
+/* ---------- التعرّف الذكي على أعمدة أي ملف ---------- */
+const SYN={name:["اسم المنتج","الاسم","المنتج","الصنف","اسم الصنف","البيان","الوصف","المادة","السلعة","description","item","itemname","itemdescription","product","productname","name","article"],
+  barcode:["الباركود","باركود","الكود","كود الصنف","رمز الصنف","barcode","ean","upc","sku","itemcode","code"],
+  category:["الفئة","التصنيف","القسم","المجموعة","category","group","department"],
+  cost:["سعر التكلفة","التكلفة","سعر الشراء","سعر الوحدة","السعر الافرادي","سعر الحبة","سعر القطعة","unitprice","unitcost","cost","rate"],
+  price:["سعر البيع","سعر القطاعي","sellingprice","retailprice","saleprice","retail"],
+  price_ws:["سعر الجملة","الجملة","wholesale"],
+  qty:["الكمية","العدد","كمية","عدد","الكمية المستلمة","qty","quantity","pcs","units"],
+  total:["الاجمالي","المجموع","القيمة","اجمالي السطر","المبلغ","total","amount","linetotal","nettotal","netamount","value"],
+  min_qty:["حد التنبيه","الحد الادنى","حد الطلب"],rack:["الرف","rack","shelf"],drawer:["الدرج","drawer"],box:["البوكس","الصندوق","box","bin"],
+  pack_qty:["حبات الكرتونة","عدد الحبات في الكرتونة","packsize","pack"],pack_price:["سعر الكرتونة"],pack_barcode:["باركود الكرتونة"],note:["ملاحظة","ملاحظات","note","notes","remarks"],
+  id:["رقم المنتج","id"],price_any:["السعر","price","سعر"]};
+const SYNN=Object.entries(SYN).flatMap(([k,a])=>a.map(x=>[impN(x),k]));
+IMPC.forEach(c=>SYNN.push([impN(c[1]),c[0]]));
+function headKey(h,mode){const n=impN(h);if(!n)return null;let k=(SYNN.find(([a])=>a===n)||[])[1];
+  if(!k){let best="";SYNN.forEach(([a,kk])=>{if(a.length>=3&&a.length>best.length&&n.includes(a)){best=a;k=kk}})}
+  return k==="price_any"?(mode==="buy"?"cost":"price"):k||null}
+const isNum=v=>v!==""&&v!=null&&/^-?[\d٠-٩]+([.,٫][\d٠-٩]+)?$/.test(String(v).replace(/[\s٬]/g,""));
+const numV=v=>+String(v).replace(/[\s٬]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,٫]/g,".");
+// يلقى سطر العناوين ويفهم كل عمود (من العنوان، ولو ما فهمش من الأرقام نفسها)
+function impDetect(raw,mode){let hi=-1,map=[],sc=0;
+  for(let i=0;i<Math.min(raw.length,25);i++){const m=(raw[i].c||[]).map(h=>headKey(h,mode)),seen=new Set(),u=m.map(k=>k&&!seen.has(k)?(seen.add(k),k):null),s=u.filter(Boolean).length+(u.includes("name")?1:0);
+    if(s>sc&&s>=2){sc=s;hi=i;map=u}}
+  const data=raw.slice(hi+1,hi+201),w=Math.max(0,...raw.slice(Math.max(hi,0),hi+201).map(x=>(x.c||[]).length));
+  const st=[...Array(w).keys()].map(i=>{const v=data.map(x=>(x.c||[])[i]).filter(x=>x!=null&&x!==""),n=v.length||1,nums=v.filter(isNum);
+    return {i,n:v.length,num:nums.length/n,int:nums.filter(x=>Number.isInteger(numV(x))).length/n,bc:v.filter(x=>/^\d{8,14}$/.test(String(x))).length/n,
+      txt:v.filter(x=>!isNum(x)).length/n,len:v.reduce((a,x)=>a+String(x).length,0)/n,vals:data.map(x=>(x.c||[])[i])}});
+  const free=i=>!map[i];
+  if(!map.includes("name")){const c=st.filter(s=>free(s.i)&&s.txt>.6&&s.n>0).sort((a,b)=>b.len-a.len)[0];if(c)map[c.i]="name"}
+  if(!map.includes("barcode")){const c=st.find(s=>free(s.i)&&s.bc>.6);if(c)map[c.i]="barcode"}
+  // الكمية × السعر = الإجمالي: نعرفوا الثلاثة من بعض
+  const role=r=>map.indexOf(r),need=["qty","cost","total"].filter(r=>role(r)<0);
+  if(need.length){const cand=st.filter(s=>s.num>.7&&s.bc<.5&&(free(s.i)||["qty","cost","total"].includes(map[s.i])));
+    const fit=(a,b,c)=>{let ok=0,n=0;data.forEach((x,ri)=>{const A=a.vals[ri],B=b.vals[ri],C=c.vals[ri];if(!isNum(A)||!isNum(B)||!isNum(C))return;n++;const p=numV(A)*numV(B),t=numV(C);if(Math.abs(p-t)<=Math.max(.011,Math.abs(t)*.02))ok++});return n>=1&&ok/n>=.7};
+    outer:for(const a of cand)for(const b of cand)for(const c of cand){if(a===b||b===c||a===c||a.int<.9)continue;
+      const fixed=[["qty",a],["cost",b],["total",c]];if(fixed.some(([r,s])=>role(r)>=0&&role(r)!==s.i))continue;
+      if(fixed.some(([r,s])=>map[s.i]&&map[s.i]!==r))continue;if(fit(a,b,c)){fixed.forEach(([r,s])=>{map[s.i]=r});break outer}}
+    if(role("qty")<0){const c=st.find(s=>free(s.i)&&s.num>.8&&s.int>.9&&s.bc<.5&&s.vals.some(v=>isNum(v)&&numV(v)>1));if(c&&hi>=0)map[c.i]="qty"}}
+  if(!map.includes("name")&&!map.includes("barcode"))throw new Error("ما قدرناش نعرفوا عمود اسم المنتج في الملف. نزّل القالب أو اختار الأعمدة بنفسك");
+  return {hi,map,heads:(hi>=0?raw[hi].c:[])||[],w}}
+const SKIPN=/^(المجموع|الاجمالي|اجمالي|الصافي|الضريبه|ضريبه|الخصم|خصم|المطلوب|total|sub ?total|grand ?total|net|vat|tax|discount)/i;
+function impBuild(I){const rows=[],ex=new Set(IMPC[0].slice(2,4).map((n,j)=>n+"|"+IMPC[1][2+j]));let skipped=0;
+  I.raw.slice(I.hi+1).forEach(x=>{const o={r:x.r};let any=false;I.map.forEach((k,i)=>{const v=(x.c||[])[i];if(k&&v!=null&&v!==""){o[k]=String(v).trim();any=true}});if(!any)return;
+    if(!o.name&&!o.barcode&&!o.id)return;if(o.name&&SKIPN.test(norm(o.name)))return;
+    if(ex.has(o.name+"|"+o.barcode)){skipped++;return}
+    if(!o.cost&&isNum(o.total)&&isNum(o.qty)&&numV(o.qty)>0)o.cost=String(r3(numV(o.total)/numV(o.qty)));
+    if(I.mode==="buy"&&!o.qty)return;rows.push(o)});
+  I.rows=rows;I.skipped=skipped;I.cols=[...new Set(I.map.filter(Boolean))]}
+/* مطابقة منتجات المورد بمنتجاتنا */
+const bigr=s=>{const t=" "+s+" ",r=new Set();for(let i=0;i<t.length-1;i++)r.add(t.slice(i,i+2));return r};
+function simName(a,b){a=norm(a);b=norm(b);if(!a||!b)return 0;if(a===b)return 1;
+  const A=bigr(a.replace(/\s/g,"")),B=bigr(b.replace(/\s/g,""));let c=0;A.forEach(x=>{if(B.has(x))c++});const dice=2*c/(A.size+B.size);
+  const ta=new Set(a.split(/[\s\-_/.,()×x*]+/).filter(Boolean)),tb=new Set(b.split(/[\s\-_/.,()×x*]+/).filter(Boolean));let ct=0;ta.forEach(x=>{if(tb.has(x))ct++});
+  const jac=ct/(ta.size+tb.size-ct||1),na=[...ta].filter(x=>/\d/.test(x)),nb=[...tb].filter(x=>/\d/.test(x));
+  let s=.6*dice+.4*jac;if(na.length&&nb.length&&!na.some(x=>nb.includes(x)))s*=.6;if(b.includes(a)||a.includes(b))s=Math.max(s,.8);return s}
+function impMatch(I){const AL={};Object.entries((I.mem&&I.mem.aliases)||{}).forEach(([k,v])=>{AL[norm(k)]=v});I.how={};I.sugg={};const old=I.pick||{};I.pick={};
+  I.rows.forEach(o=>{let p=null,how="";if(o.id){I.how[o.r]="id";return}
+    if(o.barcode){p=P.find(x=>x.barcode===o.barcode);if(p)how="باركود";else{p=P.find(x=>x.pack_barcode===o.barcode);if(p)how="كرتونة"}}
+    if(!p&&o.name&&AL[norm(o.name)]){p=P.find(x=>x.id===AL[norm(o.name)]);if(p)how="من ذاكرة المورد"}
+    if(!p&&o.name){p=P.find(x=>norm(x.name)===norm(o.name));if(p)how="نفس الاسم"}
+    if(p){I.how[o.r]=how;I.pick[o.r]=p.id;return}
+    const s=P.filter(x=>x.active).map(x=>[x,simName(o.name,x.name)]).filter(x=>x[1]>=.45).sort((a,b)=>b[1]-a[1]).slice(0,5);I.sugg[o.r]=s;
+    I.pick[o.r]=o.r in old?old[o.r]:(s[0]&&s[0][1]>=.8?s[0][0].id:0);I.how[o.r]=""})}
+function impRows(I){return I.rows.map(o=>{const x=Object.assign({},o);delete x.total;
+  if(I.mode!=="buy"||o.id||!I.pick)return x;const id=I.pick[o.r];if(!id){return x}
+  const p=P.find(y=>y.id===id);x.id=String(id);if(o.name&&p&&norm(o.name)!==norm(p.name))x.alias=o.name;delete x.name;
+  if(I.how[o.r]==="كرتونة"&&PK(p)){x.qty=String(numV(o.qty)*PK(p));if(o.cost)x.cost=String(r3(numV(o.cost)/PK(p)));delete x.barcode}
+  else if(p&&p.barcode)delete x.barcode;delete x.category;return x})}
+
+let IMP=null;
+function impOpen(mode){IMP={mode:mode||"stock",file:"",raw:null,rows:null,unknown:[],cols:[],map:[],heads:[],w:0,sup:"",ref:"",paid:"",method:"cash",res:null,busy:false,mem:null,pick:null};impRender()}
+ACT.impOpen=b=>impOpen(b.dataset.mode);
+const IMPF=[["name","اسم المنتج"],["barcode","الباركود"],["qty","الكمية"],["cost","سعر التكلفة"],["total","إجمالي السطر"],["price","سعر البيع"],["price_ws","سعر الجملة"],["category","الفئة"],["rack","الرف"],["drawer","الدرج"],["box","البوكس"],["min_qty","حد التنبيه"],["pack_qty","حبات الكرتونة"],["pack_price","سعر الكرتونة"],["pack_barcode","باركود الكرتونة"],["note","ملاحظة"],["id","رقم المنتج"]];
+function impRender(){const I=IMP,sups=PARTIES.filter(x=>x.kind==="s"&&x.active),R=I.res,ok=R&&R.ok,buy=I.mode==="buy";
+  const modes=[["stock","منتجات وكميات المخزن","الكمية في المنظومة تولي نفس اللي في الملف (رصيد أول المدة)"],["buy","فاتورة شراء من مورد","ملف المورد بأي شكل: الكميات تنزاد وتتسجل فاتورة بسعر التكلفة"],["info","تحديث البيانات بس","الأسماء والأسعار والأماكن، والكميات ما تتلمسش"]];
+  const colLbl=i=>colName(i)+(I.heads[i]?": "+I.heads[i]:"");
+  const fields=IMPF.filter(([k])=>["name","barcode","qty","cost"].includes(k)||(buy&&k==="total")||I.map.includes(k));
+  const unm=buy&&I.rows?I.rows.filter(o=>!o.id&&!I.how[o.r]):[],auto=buy&&I.rows?I.rows.filter(o=>I.how[o.r]&&I.how[o.r]!=="id"):[];
+  openDlg("استيراد من Excel",
+    '<div class="sec"><p class="hint" style="margin:0 0 8px">ارفع ملف المورد زي ما هو، أو قالب المنظومة، أو ملف المنتجات اللي تصدّره. المنظومة تفهم الأعمدة وتطابق المنتجات وحدها، وانت تراجع قبل الحفظ.</p>'+
+    '<div class="btns"><button class="btn" type="button" data-act="impTpl">⬇️ نزّل القالب</button><label class="btn primary" style="cursor:pointer">📂 اختار الملف<input type="file" id="impFile" accept=".xlsx,.csv,.txt" hidden></label>'+(I.file?'<span class="hint">'+esc(I.file)+'</span>':'')+'</div></div>'+
+    '<div class="sec"><h3>شن نديروا بالملف؟</h3><div style="display:grid;gap:6px">'+modes.map(([k,t,d])=>'<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="radio" name="impMode" data-imp="mode" value="'+k+'"'+(I.mode===k?" checked":"")+'><span><b>'+t+'</b><br><small class="hint">'+d+'</small></span></label>').join("")+'</div>'+
+    (buy?'<div class="grid2" style="margin-top:10px"><label>المورد<select class="f" data-imp="sup"><option value="">شراء نقدي بدون مورد</option>'+sups.map(x=>'<option value="'+x.id+'"'+(I.sup==x.id?" selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></label>'+
+      '<label>رقم فاتورة المورد<input class="f" data-imp="ref" dir="ltr" value="'+esc(I.ref)+'" autocomplete="off"></label>'+
+      (I.sup?'<label>المدفوع الآن<input class="f" data-imp="paid" dir="ltr" inputmode="decimal" value="'+esc(I.paid)+'" placeholder="0 = آجل كله"></label><label>طريقة الدفع<select class="f" data-imp="method">'+[["cash","نقدي"],["card","بطاقة"],["transfer","حوالة"]].map(([k,t])=>'<option value="'+k+'"'+(I.method===k?" selected":"")+'>'+t+'</option>').join("")+'</select></label>':'')+'</div>':'')+'</div>'+
+    (I.raw?'<div class="sec"><h3>الأعمدة اللي فهمناها</h3>'+(I.memUsed?'<p class="hint">استعملنا شكل ملف هالمورد من آخر مرة.</p>':'')+'<div class="grid4">'+fields.map(([k,t])=>'<label>'+t+'<select class="f" data-impcol="'+k+'"><option value="">ما فيش</option>'+[...Array(I.w).keys()].map(i=>'<option value="'+i+'"'+(I.map[i]===k?" selected":"")+'>'+esc(colLbl(i)).slice(0,40)+'</option>').join("")+'</select></label>').join("")+'</div>'+
+      (I.map.includes("total")&&!I.map.includes("cost")?'<p class="hint">سعر التكلفة محسوب: الإجمالي ÷ الكمية.</p>':'')+'</div>':'')+
+    (buy&&I.rows&&(unm.length||auto.length)?'<div class="sec"><h3>مطابقة المنتجات</h3><div class="sub"><span>اتطابقوا وحدهم <b>'+auto.length+'</b></span>'+(unm.length?'<span>محتاجين مراجعة <b>'+unm.length+'</b></span>':'')+'</div>'+
+      (unm.length?tbl([["السطر"],["عند المورد"],["عندنا"]],unm.map(o=>{const s=I.sugg[o.r]||[];return '<tr><td dir="ltr" style="text-align:right">'+o.r+'</td><td class="nm">'+esc(o.name||o.barcode||"")+'</td><td><select class="f" data-imppick="'+o.r+'"><option value="0"'+(!I.pick[o.r]?" selected":"")+'>➕ منتج جديد بنفس الاسم</option>'+
+        s.map(([p,sc])=>'<option value="'+p.id+'"'+(I.pick[o.r]===p.id?" selected":"")+'>'+esc(p.name)+' ('+Math.round(sc*100)+'%)</option>').join("")+'</select></td></tr>'})):'')+
+      (auto.length?'<details><summary class="hint" style="cursor:pointer">شوف اللي اتطابقوا وحدهم</summary>'+tbl([["عند المورد"],["عندنا"],["كيف"]],auto.map(o=>{const p=P.find(x=>x.id===I.pick[o.r]);return '<tr><td class="nm">'+esc(o.name||o.barcode||"")+'</td><td>'+esc(p?p.name:"")+'</td><td class="hint">'+esc(I.how[o.r])+'</td></tr>'}))+'</details>':'')+
+      '<p class="hint">اللي تختاره يتحفظ، والمرة الجاية من نفس المورد يتطابق وحده.</p></div>':'')+
+    (I.rows?'<div class="sec"><h3>المعاينة</h3>'+
+      '<div class="sub"><span><b>'+I.rows.length+'</b> سطر</span>'+(R?'<span>جديد <b>'+R.new+'</b></span><span>موجود ويتحدث <b>'+R.updated+'</b></span>'+(I.mode!=="info"?'<span>بكميات <b>'+R.qty_rows+'</b></span>':'')+(buy&&R.total?'<span>إجمالي الفاتورة <b dir="ltr">'+fm(R.total)+'</b> '+cur()+'</span>':''):'<span class="hint">نفحص في الملف…</span>')+'</div>'+
+      (I.skipped?'<p class="hint">تجاهلنا '+I.skipped+' سطر مثال من القالب.</p>':'')+
+      (I.mode!=="info"&&!I.cols.includes("qty")?'<p class="msg err">⚠️ ما لقيناش عمود «الكمية». اختاره فوق، وإلا الكميات ما تتبدلش.</p>':'')+
+      (R&&!ok?'<p class="msg err">⚠️ فيه '+R.errors.length+' غلطة. صلحهم في الملف (أو الأعمدة فوق) وما يتسجل شي لين يكون كله سليم.</p>'+
+        tbl([["السطر في Excel"],["المنتج"],["المشكلة"]],R.errors.slice(0,200).map(e=>'<tr><td dir="ltr" style="text-align:right">'+(e.r||"-")+'</td><td class="nm">'+esc(e.name||"")+'</td><td class="neg">'+esc(e.msg)+'</td></tr>')):'')+
+      (ok?tbl([["السطر"],["المنتج"],["الباركود"],["الكمية",1],["التكلفة",1],["البيع",1],["المكان"]],I.rows.slice(0,100).map(x=>'<tr><td dir="ltr" style="text-align:right">'+x.r+'</td><td class="nm">'+esc(x.name||"")+'</td><td dir="ltr" style="text-align:right">'+esc(x.barcode||"")+'</td><td class="r">'+esc(x.qty||"")+'</td><td class="r">'+esc(x.cost||"")+'</td><td class="r">'+esc(x.price||"")+'</td><td dir="ltr" style="text-align:right">'+esc([x.rack,x.drawer,x.box].filter(Boolean).join("-"))+'</td></tr>'))+(I.rows.length>100?'<p class="hint">ظاهر أول 100 سطر.</p>':''):'')+
+      '</div>':'')+
+    '<div class="btns"><button class="btn primary" type="button" data-act="impGo"'+(ok&&!I.busy?"":" disabled")+'>✅ استيراد '+(I.rows?I.rows.length+" منتج":"")+'</button></div><span class="msg" id="impMsg"></span>');
+}
+const impSig=I=>(I.heads||[]).map(impN).join("|");
+async function impAnalyze(fresh){const I=IMP;if(!I||!I.raw)return;I.res=null;I.memUsed=false;
+  try{if(I.mode==="buy"&&I.sup&&!I.mem){I.mem=await api("import_memory",{p_party:+I.sup})}
+    if(fresh){Object.assign(I,impDetect(I.raw,I.mode));const M=I.mode==="buy"&&I.mem&&I.mem.map;
+      if(M&&M.sig===impSig(I)&&M.cols){const m=[];Object.entries(M.cols).forEach(([k,i])=>{m[i]=k});I.map=m;I.memUsed=true}}
+    impBuild(I);if(!I.rows.length)throw new Error(I.skipped?"الملف فيه سطور المثال بس: امسحهم وعبي منتجاتك":"ما لقيناش منتجات في الملف تحت العناوين");
+    if(I.rows.length>5000)throw new Error("الملف فيه أكثر من 5000 سطر: قسّمه على أكثر من ملف");
+    if(I.mode==="buy")impMatch(I);else I.pick=null}
+  catch(err){I.rows=null;impRender();setMsg("impMsg","⚠️ "+err.message,"err");return}
+  impCheck()}
+async function impCheck(){const I=IMP;if(!I||!I.rows)return;I.res=null;impRender();
+  const r=await run(()=>api("product_import",{p:impPayload(true)}),null,"impMsg");if(IMP!==I)return;I.res=r||null;impRender()}
+function impPayload(dry){const I=IMP,cols={};I.map.forEach((k,i)=>{if(k)cols[k]=i});
+  return {mode:I.mode,dry,rows:impRows(I),party_id:I.mode==="buy"&&I.sup?+I.sup:null,paid:I.mode==="buy"&&I.sup?pos(I.paid):null,method:I.method,ref:I.ref,map:I.mode==="buy"&&I.sup?{sig:impSig(I),cols}:null}}
+document.addEventListener("change",async e=>{const t=e.target;if(!IMP)return;
+  if(t.id==="impFile"&&t.files[0]){const f=t.files[0];Object.assign(IMP,{file:f.name,raw:null,rows:null,res:null,pick:null});
+    try{IMP.raw=/\.(csv|txt)$/i.test(f.name)?readCsv(await f.text()):await readXlsx(f)}catch(err){impRender();setMsg("impMsg","⚠️ "+err.message,"err");return}
+    t.value="";impAnalyze(true);return}
+  if(t.dataset.impcol){const k=t.dataset.impcol;IMP.map=IMP.map.map(x=>x===k?null:x);if(t.value!=="")IMP.map[+t.value]=k;IMP.pick=null;impAnalyze(false);return}
+  if(t.dataset.imppick){IMP.pick[+t.dataset.imppick]=+t.value;impCheck();return}
+  const k=t.dataset.imp;if(!k)return;IMP[k]=t.value;if(k==="sup"){IMP.mem=null;IMP.pick=null}
+  if(k==="mode"||k==="sup"){if(IMP.raw)impAnalyze(true);else impRender()}else if(IMP.rows&&(k==="paid"||k==="method"))impCheck()});
+ACT.impGo=async()=>{const I=IMP;if(!I||!I.res||!I.res.ok)return;
+  if(I.mode==="stock"&&!confirm("الكميات في المنظومة بتولي نفس اللي في الملف لـ "+I.res.qty_rows+" منتج. نكملوا؟"))return;
+  I.busy=true;impRender();const r=await run(()=>api("product_import",{p:impPayload(false)}),null,"impMsg");I.busy=false;
+  if(!r){impRender();return}if(!r.saved){I.res=r;impRender();return}
+  invalidate();await run(()=>Promise.all([loadProducts(),loadParties(),loadShift()]));$("dlg").close();IMP=null;refresh();
+  toast("تم الاستيراد ✓ "+r.new+" جديد، "+r.updated+" تحدث"+(r.purchase?" · فاتورة شراء #"+r.purchase.no+" بـ "+fm(r.purchase.total):""))};
 
 /* ================================================================
    البداية

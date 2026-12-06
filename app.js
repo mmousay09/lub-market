@@ -465,6 +465,20 @@ document.addEventListener("keydown",e=>{
   if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const now=Date.now();if(now-scanT>120)scanBuf="";scanBuf+=e.key;scanT=now}
 },true);
 
+/* الماسح بدون Enter: لو الأرقام جت بسرعة الماسح (أسرع من 50ms للحرف) وكمّلت باركود معروف، ينفّذ وحده */
+const AUTO={t0:0,t1:0,n:0,tm:0};
+function autoScanFire(t){const v=digits(t.value).trim(),ms=AUTO.t1-AUTO.t0;
+  if(AUTO.n<6||ms>AUTO.n*50)return;const h=codeHit(v);if(!h)return;
+  if(VIEW==="pos"){if(!ME||(isSeller()&&!SHIFT)||$("dlg").open)return;Q="";t.value="";scanCode(v);renderPosGrid()}
+  else if(VIEW==="products"){Q="";t.value="";refresh();productDlg(h.p)}}
+document.addEventListener("keydown",e=>{const t=e.target;if(!t||t.id!=="q"||e.key.length!==1)return;
+  const now=Date.now();if(now-AUTO.t1>120){AUTO.t0=now;AUTO.n=0}AUTO.t1=now;AUTO.n++;
+  clearTimeout(AUTO.tm);AUTO.tm=setTimeout(()=>autoScanFire(t),90)},true);
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.target.id!=="q"||VIEW!=="products")return;const h=codeHit(e.target.value);if(!h)return;
+  e.preventDefault();clearTimeout(AUTO.tm);e.target.value="";Q="";productDlg(h.p)},true);
+// بره خانة البحث: الماسح يكتب في الصفحة بدون Enter
+setInterval(()=>{if(scanBuf.length>=6&&Date.now()-scanT>150&&VIEW==="pos"&&ME&&!$("dlg").open&&!(isSeller()&&!SHIFT)){const c=scanBuf;scanBuf="";if(codeHit(c))scanCode(c)}},80);
+
 /* الفواتير المعلقة (تتخزن في هالجهاز) */
 ACT.hold=()=>{if(!CART.items.length)return;const h=LS.get("held_"+ME.id,[]);h.push({at:Date.now(),cart:CART});LS.set("held_"+ME.id,h);const ids=CART.items.map(c=>c.id);CART=newCart();if($("dlg").open)$("dlg").close();renderCart();ids.forEach(badge);renderPosGrid();toast("تعلقت الفاتورة ✓")};
 ACT.held=()=>{const h=LS.get("held_"+ME.id,[]);if(!h.length)return;

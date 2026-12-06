@@ -604,6 +604,7 @@ async function loadImages(){
   const vers=LS.get("imgv",{}),have={};
   P.forEach(p=>{const d=vers[p.id]===p.img_ver?LS.get("img_"+p.id,null):null;if(p.img_ver>0&&d){IMG[p.id]=d;have[p.id]=p.img_ver}else delete IMG[p.id]});
   const need=P.filter(p=>p.img_ver>0&&!have[p.id]);
+  if(Object.keys(have).length)refresh();
   if(!need.length)return;
   const got=await api("product_images",{p_have:have}).catch(()=>[]);
   (got||[]).forEach(x=>{IMG[x.id]=x.data;if(LS.set("img_"+x.id,x.data))vers[x.id]=x.ver});
